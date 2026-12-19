@@ -1,10 +1,61 @@
-# F1: race the AI
+# Race the AI
 
-Drive a car yourself against the trained AI drivers from [f1-simulator](https://github.com/duckpop/f1-simulator): the middle, aggressive and defensive drivers, on the same 23 tracks and with the same physics. Play with the keyboard or a game controller. On a controller, the analog triggers give you partial throttle and brake.
+## 0. In short
 
-The simulator is a git submodule (`simulator/`), so the game uses the exact cars, tracks and trained drivers from there. The game doesn't change any simulator file.
+A desktop racing game where you drive a Formula 1 style car against the trained AI drivers from my F1 simulator, on the same 23 tracks with the same physics. Race up to 21 AI cars at four difficulty levels, on a keyboard or a controller with analog throttle and brake.
 
-## Setup
+## 1. The problem
+
+![A race at Budapest 45 seconds in: your purple car in 11th place among 21 AI cars in a corner, with the standings, lap times, the AI's lap record and your controls on screen (for this screenshot the purple car was driven by the middle AI).](docs/images/race.png)
+
+Eval scores and lap records say how the F1 simulator's AI drivers do against each other, but not what it is like to race them. To find out, a person has to race them on exactly their terms: the same car, tracks and rules, with controls fine enough to drive at the limit, which means partial throttle and brake rather than on and off keys. A game also has to forgive a newcomer, who will crash far more often than the AI does, without changing the AI's own rules.
+
+This is part of my four F1 projects. It builds on the F1 simulator, using it unchanged as a git submodule, after the F1TENTH racing sim and before the F1 Racer v3 environment.
+
+## 2. What I built
+
+A game where you race the simulator's three trained AI drivers, which share one network shape and differ only in their rewards: **middle** passes when the risk is small, **aggressive** is bold in traffic because contact costs it less, and **defensive** is very hard to pass and avoids contact.
+
+- Up to 21 AI cars, any mix of the three drivers, on any of the 23 tracks, by laps or by time
+- Four difficulty levels: the AI at 80%, 88%, 95% or 100% of its top speed
+- Keyboard and game controllers with analog triggers, and a mapping screen that calibrates them
+- Car physics pages: change any setting of your own car, with a live preview against the AI's car
+- The AI's race rules: start lights, DRS, ERS, F1 points, and either respawn as a 3-second ghost or out on contact
+- Lap records for every track, yours and the AI's
+
+## 3. How it works
+
+![How the game is built: your inputs and the race setup go into one race in the game, the AI drivers' controls come from the simulator's trained weights, the race steps the F1 simulator at 20 Hz, and the window draws at 60 fps.](docs/images/how-it-works.svg)
+
+The game reads your keyboard or controller, turns it into the same five controls the AI uses (steer, throttle, brake, DRS and ERS), and steps one race in the F1 simulator 20 times a second, while the window draws at 60 frames a second with the cars blended between steps. The AI drivers are each driver's best checkpoint from the simulator, run as a NumPy forward pass, so no GPU is needed.
+
+The simulator is a git submodule (`simulator/`), so the game uses the exact cars, tracks and trained drivers from there. The game doesn't change any simulator file. Your steering uses the same model as the AI's: full steering means the most the tyres can take at your speed, so full lock never spins the car, and the difficulty only lowers the AI's top speed. Changes on the car physics pages apply to your car only. In respawn mode a crash puts you back on the track as a see-through ghost for 3 seconds instead of ending your race, while any AI car that hits you is still out, as in the simulator.
+
+## 4. Results
+
+I haven't timed players against each difficulty yet. These are the AI's lap records the game shows as the time to beat, from the simulator version it uses, and the game's own tests.
+
+| What was measured | Result | Compared with |
+|---|---|---|
+| AI lap record at Budapest | 1:17.282 (middle) | your record there, kept by the game |
+| AI lap record at Monza | 1:11.569 (aggressive) | your record there |
+| AI lap record at Spa | 1:41.563 (aggressive) | your record there |
+| Tracks where each driver holds the AI record | aggressive 14, middle 9, defensive 0 | all 23 tracks |
+| Game tests (`uv run --with pytest pytest`) | 33 passed | 33 tests in the suite |
+
+![Down the straight at Silverstone in a DRS zone (tinted green), your car 12th at 256 km/h, with the AI's record of 1:26.699 by the aggressive driver on screen (the purple car was again driven by the middle AI).](docs/images/drs-straight.png)
+
+The aggressive driver sets the fastest laps on most tracks, so it is the one to beat for a record, while the defensive driver was trained to be the hardest to get past. Next I'd like to time players at each difficulty level to see which level matches a first-time player and which a practised one.
+
+## 5. What I learned and what's next
+
+Partial throttle and brake meant handling controllers that differ: some triggers rest at −1 and others at 0, so the mapping screen calibrates them while you map them, and controllers SDL doesn't know open it on their own. Keeping the simulator as an untouched submodule kept the AI honest, because every physics change for the player had to live in the game and apply to the player's car only. The game targets Linux and Windows but has only been tested on Linux (Wayland); Windows testing and timing real players come next.
+
+## Run it yourself
+
+The tests run with `uv run --with pytest pytest`. The game has been tested on Linux (Wayland) only.
+
+### Setup
 
 Needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). No GPU needed.
 
@@ -23,7 +74,7 @@ To move to a newer simulator version later:
 git submodule update --remote simulator
 ```
 
-## Play
+### Play
 
 ```bash
 uv run play.py
@@ -44,7 +95,7 @@ The setup menu picks the race:
 
 The menu remembers your last race. F11 toggles fullscreen.
 
-## Controls
+### Controls
 
 | Action | Keyboard | Controller |
 |---|---|---|
@@ -70,7 +121,7 @@ Keyboard and controller work at the same time. On the keyboard, steering builds 
 
 Xbox, DualSense, DualShock 4 and other controllers SDL knows get the defaults above. A controller SDL doesn't know opens the mapping screen as soon as it's connected, pausing the race if one is running. Mappings are saved per controller model.
 
-## Car physics
+### Car physics
 
 **Car physics** in the menu changes every setting of your car. The AI always drives the simulator's values. The hub page shows a preset, then each group with how many of its values you changed, plus **Changed values**, which lists only what differs from the AI's car (Enter resets one). Every page has the formula and a live preview beside it:
 
@@ -115,7 +166,7 @@ Not on the pages:
 
 A car size you change is used for your collisions with walls and cars, for what the other cars' lidar sees and for how your car is drawn. The AI's short-range "alongside" sensor still assumes the stock size.
 
-## Race rules
+### Race rules
 
 - **Start:** five red lights, one per second, then a random 0.2 to 3 s before they go out. Nothing moves before lights out. The AI gets its usual 2 s full-throttle launch; you launch yourself.
 - **DRS:** the same rules as the AI. You must be in a zone (tinted green on the track), armed (you passed the detection point, the amber line, less than 1 s behind a car), at least 30 s into the race and above 72 km/h. Press once to open it while it's available. Braking, the end of the zone or a second press closes it.
@@ -126,7 +177,7 @@ A car size you change is used for your collisions with walls and cars, for what 
 - **Out mode:** the AI's rules. Any contact or 6 s stuck ends your race.
 - **After you finish or go out:** the camera follows the race leader until every car is done. Any key or button skips to the results. Results show position, best lap, gap and F1 points (25-18-15-12-10-8-6-4-2-1), with Rematch, Menu and Quit.
 
-## The screen
+### The screen
 
 - Your car is purple. The camera turns with it so it always points up, 3/8 of the way up the window; C switches to north-up.
 - As you speed up, the camera pulls back so you always see 3 seconds of track ahead (about 250 m at 300 km/h). It never gets closer than the view at low speed, and the mouse wheel scales the zoom.
@@ -136,7 +187,7 @@ A car size you change is used for your collisions with walls and cars, for what 
 
 Your lap records (clean laps only: a lap with a respawn in it doesn't count) are kept in `player/records.json`, beside `player/settings.json` and `player/controls.json`. The `player/` folder is not in git.
 
-## What's where
+### What's where
 
 | Path | Contents |
 |---|---|
@@ -153,3 +204,7 @@ Your lap records (clean laps only: a lap with a respawn in it doesn't count) are
 | `simulator/` | [f1-simulator](https://github.com/duckpop/f1-simulator) (submodule) |
 
 The game targets Linux and Windows. It has been tested on Linux (Wayland) only.
+
+## Built with
+
+Python, NumPy, PyQt6, pygame-ce (SDL2) for controllers, the F1 simulator and its F1TENTH gym fork, uv, pytest
