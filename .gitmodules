@@ -1,3 +1,4 @@
 [submodule "simulator"]
 	path = simulator
 	url = https://github.com/duckpop/f1-simulator.git
+	branch = v2

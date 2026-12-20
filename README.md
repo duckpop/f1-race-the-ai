@@ -49,7 +49,7 @@ The aggressive driver sets the fastest laps on most tracks, so it is the one to 
 
 ## 5. What I learned and what's next
 
-Partial throttle and brake meant handling controllers that differ: some triggers rest at −1 and others at 0, so the mapping screen calibrates them while you map them, and controllers SDL doesn't know open it on their own. Keeping the simulator as an untouched submodule kept the AI honest, because every physics change for the player had to live in the game and apply to the player's car only. The game targets Linux and Windows but has only been tested on Linux (Wayland); Windows testing and timing real players come next.
+Partial throttle and brake meant handling controllers that differ: some triggers rest at −1 and others at 0, so the mapping screen calibrates them while you map them, and controllers SDL doesn't know open it on their own. Keeping the simulator as an untouched submodule kept the AI honest, because every physics change for the player had to live in the game and apply to the player's car only. The game targets Linux and Windows but has only been tested on Linux (Wayland); Windows testing and timing real players come next. The game is built on the simulator's second version, kept on its `v2` branch, and will move to the F1 Racer v3 environment and the drivers trained there once that training is done.
 
 ## Run it yourself
 
@@ -68,7 +68,7 @@ uv pip install -r requirements.txt
 
 If you cloned without `--recurse-submodules`, run `git submodule update --init --recursive`.
 
-To move to a newer simulator version later:
+The submodule follows the simulator's `v2` branch, the version the game is built for, so this pulls only later changes to that version:
 
 ```bash
 git submodule update --remote simulator
@@ -201,7 +201,7 @@ Your lap records (clean laps only: a lap with a respawn in it doesn't count) are
 | `game/hud.py`, `game/menu.py`, `game/ui.py` | HUD, menus and drawing helpers |
 | `game/settings.py`, `game/records.py`, `game/store.py` | Saved settings, lap records, the `player/` files |
 | `tests/` | `uv run --with pytest pytest` |
-| `simulator/` | [f1-simulator](https://github.com/duckpop/f1-simulator) (submodule) |
+| `simulator/` | [f1-simulator](https://github.com/duckpop/f1-simulator), `v2` branch (submodule) |
 
 The game targets Linux and Windows. It has been tested on Linux (Wayland) only.
 
